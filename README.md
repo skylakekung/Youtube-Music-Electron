@@ -67,13 +67,29 @@ This project is inspired by [Pear Desktop](https://github.com/pear-devs/pear-des
   
 ### Extensions
 
-* Chrome extensions can be added manually by placing them in the `Extensions/` folder:
+* Unpacked extensions can be added to the application's user data folder, under `extensions/<extension-name>/manifest.json`. The Extensions menu lets you enable them and open supported popup and options pages.
 
   ```
-  Extensions/<extension-name>/manifest.json
+  <user-data>/extensions/<extension-name>/manifest.json
   ```
+* Electron supports a limited subset of Chrome extension APIs. MV3 extensions may load but can fail if they require APIs Electron does not implement. Electron does not promise compatibility with arbitrary Chrome Web Store extensions.
+* Full uBlock Origin is a Manifest V2 extension. Electron's Chromium build and extension API coverage determine whether it works; this app cannot guarantee support by upgrading Electron alone. uBlock Origin Lite is a separate MV3 extension with different capabilities.
 * Recommended plugin (not included):
   ThemeSong for YouTube Music™ (Enhancer)
+
+### Synced lyrics
+
+* The Lyrics tab on the player page shows timed lyrics that follow the song. Click a line to jump to it.
+* Turn it off or change the effect, size, alignment and timing from the **Lyrics** menu.
+* Lyrics come from [LRCLIB](https://lrclib.net). While the Lyrics tab is open, the song's title and artist are sent there to look them up.
+
+### Hiding sections
+
+* Hide a home page section with the button next to its arrows, and bring it back from the **Sections** menu.
+
+### Linux display servers
+
+On Linux, Electron selects its native Wayland backend when launched in a Wayland session and uses X11 in an X11 session. Transparent window rendering depends on compositor support. KDE's X11-specific blur property injection has been removed so the app no longer requires an X11 library and can run directly under Wayland.
 
 ---
 
