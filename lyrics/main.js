@@ -4,12 +4,15 @@
 const { app, ipcMain, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { isFontSetting, fontStack, fontMenuItems } = require('../fonts/main');
 
 const API = 'https://lrclib.net/api/search';
 
 const DEFAULTS = {
   enabled: true,
   effect: 'fancy',
+  font: 'app',
+  color: 'theme', // or any #rrggbb
   size: 'medium',
   align: 'left',
   offset: 0, // ms, positive shows lines earlier
@@ -26,6 +29,14 @@ const CHOICES = {
   gapText: [['♪', '♪'], ['• • •', '• • •'], ['...', '...'], ['', 'Nothing']]
 };
 
+const FONTS = [['app', 'Same as App'], ['youtube', 'YouTube Music'], ['system', 'System Default']];
+
+const COLORS = [
+  ['theme', 'Match Theme'], ['#ffffff', 'White'], ['#000000', 'Black'], ['#ff7ab8', 'Pink'], ['#ff5c5c', 'Red'],
+  ['#ff9f43', 'Orange'], ['#ffd54a', 'Yellow'], ['#5fd38d', 'Green'], ['#5aa9ff', 'Blue'], ['#b48cff', 'Purple']
+];
+const isColor = (value) => value === 'theme' || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
+
 /* ---------- Settings ---------- */
 
 const settingsPath = () => path.join(app.getPath('userData'), 'pear-lyrics.json');
@@ -36,7 +47,9 @@ function loadSettings() {
     if (fs.existsSync(settingsPath())) {
       const saved = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
       for (const [name, fallback] of Object.entries(DEFAULTS)) {
-        const valid = CHOICES[name]
+        const valid = name === 'color' ? isColor(saved[name])
+          : name === 'font' ? isFontSetting(saved[name], FONTS.map(([value]) => value))
+          : CHOICES[name]
           ? CHOICES[name].some(([value]) => value === saved[name])
           : typeof saved[name] === typeof fallback;
         if (valid) settings[name] = saved[name];
@@ -157,8 +170,10 @@ function cleanSong(song) {
 /* ---------- Setup ---------- */
 
 // isAllowed(event): whether the page may use this. onChange(settings): settings changed.
-function createLyrics({ isAllowed, onChange }) {
+// onPickColor(), onPickFont(target): the user wants the colour or font picker.
+function createLyrics({ isAllowed, onChange, onPickColor, onPickFont }) {
   const settings = loadSettings();
+  const forPage = () => ({ ...settings, fontStack: fontStack(settings.font) });
 
   function set(name, value) {
     settings[name] = value;
@@ -167,10 +182,10 @@ function createLyrics({ isAllowed, onChange }) {
     } catch (e) {
       console.error('Failed to save lyrics settings:', e);
     }
-    onChange({ ...settings });
+    onChange(forPage());
   }
 
-  ipcMain.handle('pear-lyrics-settings', (event) => isAllowed(event) ? { ...settings } : null);
+  ipcMain.handle('pear-lyrics-settings', (event) => isAllowed(event) ? forPage() : null);
   ipcMain.handle('pear-lyrics-find', async (event, rawSong) => {
     const song = isAllowed(event) && settings.enabled && cleanSong(rawSong);
     if (!song) return { lyrics: null };
@@ -181,6 +196,32 @@ function createLyrics({ isAllowed, onChange }) {
       return { lyrics: null, failed: true };
     }
   });
+
+  ipcMain.on('pear-lyrics-color', (event, color) => {
+    if (isAllowed(event) && isColor(color)) set('color', color.toLowerCase());
+  });
+
+  const colorMenu = () => {
+    const custom = !COLORS.some(([value]) => value === settings.color);
+    return {
+      label: 'Colour',
+      enabled: settings.enabled,
+      submenu: [
+        ...COLORS.map(([value, label]) => ({
+          label,
+          type: 'radio',
+          checked: settings.color === value,
+          click: () => set('color', value)
+        })),
+        {
+          label: custom ? `Custom (${settings.color})...` : 'Custom...',
+          type: 'radio',
+          checked: custom,
+          click: onPickColor
+        }
+      ]
+    };
+  };
 
   const checkbox = (name, label) => ({
     label,
@@ -205,6 +246,21 @@ function createLyrics({ isAllowed, onChange }) {
       checkbox('enabled', 'Synced Lyrics'),
       { type: 'separator' },
       choice('effect', 'Line Effect'),
+      {
+        label: 'Font',
+        enabled: settings.enabled,
+        submenu: fontMenuItems({
+          value: settings.font,
+          keywords: FONTS,
+          onChoose: (font) => set('font', font),
+          onPick: () => onPickFont({
+            title: 'Lyrics Font',
+            current: () => settings.font,
+            choose: (font) => set('font', font)
+          })
+        })
+      },
+      colorMenu(),
       choice('size', 'Text Size'),
       choice('align', 'Alignment'),
       choice('offset', 'Timing'),

@@ -46,8 +46,32 @@
     };
   }
 
+  function showColor(color) {
+    if (color === 'theme') panel.style.removeProperty('--lyrics-color');
+    else panel.style.setProperty('--lyrics-color', color);
+  }
+
+  // Called from the Lyrics menu. Previews while choosing, saves when the picker is done.
+  window.__pearPickLyricsColor = () => {
+    document.querySelector('#pear-lyrics-color')?.remove();
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.id = 'pear-lyrics-color';
+    input.value = settings.color === 'theme' ? '#ffffff' : settings.color;
+    input.addEventListener('input', () => showColor(input.value));
+    input.addEventListener('change', () => {
+      window.pearLyrics.setColor(input.value);
+      input.remove();
+    });
+    document.body.appendChild(input);
+    input.showPicker();
+  };
+
   function applySettings() {
     panel.dataset.effect = settings.effect;
+    panel.dataset.font = settings.fontStack ? 'custom' : settings.font;
+    if (settings.fontStack) panel.style.setProperty('--lyrics-font', settings.fontStack);
+    showColor(settings.color);
     panel.dataset.size = settings.size;
     panel.dataset.align = settings.align;
     panel.toggleAttribute('data-timestamps', settings.showTimestamps);

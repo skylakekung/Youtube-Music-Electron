@@ -2,6 +2,7 @@ const { app, BrowserWindow, nativeTheme, Menu, session, shell, ipcMain } = requi
 const path = require('path');
 const fs = require('fs');
 const { createLyrics } = require('./lyrics/main');
+const { isFontSetting, fontStack, openFontPicker, fontMenuItems } = require('./fonts/main');
 
 if (process.platform === 'linux') {
   // Let Electron use native Wayland on Wayland sessions and X11 on X11 sessions.
@@ -49,6 +50,7 @@ contextBridge.exposeInMainWorld('pearSections', {
 contextBridge.exposeInMainWorld('pearLyrics', {
   getSettings: () => ipcRenderer.invoke('pear-lyrics-settings'),
   find:        (song) => ipcRenderer.invoke('pear-lyrics-find', song),
+  setColor:    (color) => ipcRenderer.send('pear-lyrics-color', color),
   onSettings:  (cb) => ipcRenderer.on('pear-lyrics-changed', (_e, settings) => cb(settings))
 });
 `);
@@ -160,8 +162,70 @@ const lyrics = createLyrics({
   onChange: (settings) => {
     mainWindow?.webContents.send('pear-lyrics-changed', settings);
     buildMenu();
-  }
+  },
+  onPickColor: () => {
+    buildMenu(); // the tick only moves once a colour is actually chosen
+    // Opening a colour picker needs a user gesture, hence the true
+    mainWindow?.webContents.executeJavaScript('window.__pearPickLyricsColor?.()', true)
+      .catch(e => console.error('Failed to open the colour picker:', e));
+  },
+  onPickFont: (target) => openFontPicker(mainWindow, target)
 });
+
+// --- APP FONT ---
+const appearancePath = path.join(app.getPath('userData'), 'pear-appearance.json');
+const APP_FONTS = [['youtube', 'YouTube Music'], ['system', 'System Default']];
+let appFont = loadAppFont();
+
+function loadAppFont() {
+  try {
+    if (fs.existsSync(appearancePath)) {
+      const { font } = JSON.parse(fs.readFileSync(appearancePath, 'utf8'));
+      if (isFontSetting(font, APP_FONTS.map(([value]) => value))) return font;
+    }
+  } catch (e) {
+    console.error('Failed to load appearance settings:', e);
+  }
+  return 'youtube';
+}
+
+function setAppFont(font) {
+  appFont = font;
+  try {
+    fs.writeFileSync(appearancePath, JSON.stringify({ font }, null, 2));
+  } catch (e) {
+    console.error('Failed to save appearance settings:', e);
+  }
+  applyAppFont();
+  buildMenu();
+}
+
+function applyAppFont() {
+  const stack = fontStack(appFont);
+  const css = stack ? `body * { font-family: ${stack} !important; }` : '';
+  mainWindow?.webContents.executeJavaScript(`(() => {
+    let style = document.querySelector('#pear-app-font');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'pear-app-font';
+      document.head.appendChild(style);
+    }
+    style.textContent = ${JSON.stringify(css)};
+  })()`).catch(e => console.error('Failed to apply the font:', e));
+}
+
+function appFontMenuItems() {
+  return fontMenuItems({
+    value: appFont,
+    keywords: APP_FONTS,
+    onChoose: setAppFont,
+    onPick: () => openFontPicker(mainWindow, {
+      title: 'App Font',
+      current: () => appFont,
+      choose: setAppFont
+    })
+  });
+}
 
 function sectionMenuItems() {
   const toItem = ({ key, label, group }) => {
@@ -359,6 +423,8 @@ function buildMenu() {
     {
       label: 'View',
       submenu: [
+        { label: 'Font', submenu: appFontMenuItems() },
+        { type: 'separator' },
         { role: 'reload' },
         { role: 'toggleDevTools' }
       ]
@@ -666,6 +732,8 @@ async function createWindow() {
       drag.style.zIndex = '9999';
       document.body.appendChild(drag);
     `);
+
+    applyAppFont();
 
     /* ---------- SYNCED LYRICS ---------- */
     mainWindow.webContents.insertCSS(fs.readFileSync(path.join(__dirname, 'lyrics', 'style.css'), 'utf8'));

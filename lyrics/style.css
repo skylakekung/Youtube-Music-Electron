@@ -17,9 +17,35 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   outline: none;
-  color: var(--ytmusic-text-primary, #fff);
+  color: var(--lyrics-color, var(--ytmusic-text-primary, #fff));
   font-family: 'YouTube Sans', Roboto, 'Noto Sans Thai', sans-serif;
   mask-image: linear-gradient(transparent, #000 32px, #000 calc(100% - 64px), transparent);
+}
+
+/* An explicit lyrics font wins over the app-wide one, hence the !important */
+#side-panel > #pear-lyrics[data-font='youtube'] {
+  font-family: 'YouTube Sans', Roboto, 'Noto Sans Thai', sans-serif !important;
+}
+
+#side-panel > #pear-lyrics[data-font='custom'] {
+  font-family: var(--lyrics-font) !important;
+}
+
+#side-panel > #pear-lyrics * {
+  font-family: inherit !important;
+}
+
+/* Only there to anchor the colour picker */
+#pear-lyrics-color {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 #pear-lyrics[data-size='small']  { --size: 18px; }

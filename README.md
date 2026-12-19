@@ -80,8 +80,12 @@ This project is inspired by [Pear Desktop](https://github.com/pear-devs/pear-des
 ### Synced lyrics
 
 * The Lyrics tab on the player page shows timed lyrics that follow the song. Click a line to jump to it.
-* Turn it off or change the effect, size, alignment and timing from the **Lyrics** menu.
+* Turn it off or change the effect, font, colour, size, alignment and timing from the **Lyrics** menu.
 * Lyrics come from [LRCLIB](https://lrclib.net). While the Lyrics tab is open, the song's title and artist are sent there to look them up.
+
+### Font
+
+* Use any font installed on your computer across the whole app from **View > Font**. Lyrics follow it unless you pick another font in the **Lyrics** menu.
 
 ### Hiding sections
 
