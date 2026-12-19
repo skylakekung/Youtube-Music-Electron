@@ -69,6 +69,8 @@
 
   function applySettings() {
     panel.dataset.effect = settings.effect;
+    panel.toggleAttribute('data-blur', settings.blur);
+    panel.toggleAttribute('data-glow', settings.glow);
     panel.dataset.font = settings.fontStack ? 'custom' : settings.font;
     if (settings.fontStack) panel.style.setProperty('--lyrics-font', settings.fontStack);
     showColor(settings.color);
@@ -142,15 +144,23 @@
       el.style.setProperty('--distance', Math.min(5, Math.abs(i - Math.max(0, next))));
     });
 
+    showCurrent();
+  }
+
+  function showCurrent() {
     // Leave the view alone for a few seconds after the user scrolls it
-    if (next < 0 || Date.now() - userScrolledAt < 4000) return;
-    const { el } = lines[next];
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!lines[current] || Date.now() - userScrolledAt < 4000) return;
+    const { el } = lines[current];
+    // Smooth scrolling does not run while the window is hidden, so jump there instead
+    const calm = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
     panel.scrollTo({
       top: el.offsetTop - panel.clientHeight * 0.4 + el.offsetHeight / 2,
       behavior: calm ? 'auto' : 'smooth'
     });
   }
+
+  // Hiding the window cuts off a scroll that is still running
+  document.addEventListener('visibilitychange', showCurrent);
 
   function tick() {
     const side = document.querySelector('ytmusic-player-page #side-panel');
@@ -190,11 +200,14 @@
 
   window.pearLyrics.onSettings(next => {
     const refetch = next.allowInexact !== settings.allowInexact;
+    const redraw = refetch || next.gapText !== settings.gapText;
     settings = next;
     applySettings();
     if (refetch) cache.clear();
-    shownId = null; // draw again with the new settings
-    loadingId = null;
+    if (redraw) {
+      shownId = null;
+      loadingId = null;
+    }
     tick();
   });
 

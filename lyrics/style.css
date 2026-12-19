@@ -120,18 +120,23 @@
   display: inline;
 }
 
-/* Effect: fancy */
-#pear-lyrics[data-effect='fancy'] .pear-lyrics-line:not([data-current]) {
-  transform: scale(0.92);
+/* Blur, stronger further from the current line; works with every effect */
+#pear-lyrics[data-blur] .pear-lyrics-line:not([data-current]) {
   filter: blur(calc(var(--distance, 0) * 0.5px));
 }
 
-#pear-lyrics[data-effect='fancy']:hover .pear-lyrics-line {
+#pear-lyrics[data-blur]:hover .pear-lyrics-line {
   filter: none;
 }
 
-#pear-lyrics[data-effect='fancy'] .pear-lyrics-line[data-current] {
+/* Glow; works with every effect */
+#pear-lyrics[data-glow] .pear-lyrics-line[data-current] {
   text-shadow: 0 0 24px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+/* Effect: soft scale */
+#pear-lyrics[data-effect='soft'] .pear-lyrics-line:not([data-current]) {
+  transform: scale(0.92);
 }
 
 /* Effect: scale */

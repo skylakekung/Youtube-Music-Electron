@@ -10,7 +10,9 @@ const API = 'https://lrclib.net/api/search';
 
 const DEFAULTS = {
   enabled: true,
-  effect: 'fancy',
+  effect: 'soft',
+  blur: true,
+  glow: true,
   font: 'app',
   color: 'theme', // or any #rrggbb
   size: 'medium',
@@ -22,7 +24,7 @@ const DEFAULTS = {
 };
 
 const CHOICES = {
-  effect: [['fancy', 'Fancy (glow and blur)'], ['scale', 'Scale'], ['slide', 'Slide'], ['focus', 'Focus'], ['none', 'Plain']],
+  effect: [['soft', 'Soft Scale'], ['scale', 'Scale'], ['slide', 'Slide'], ['focus', 'Focus'], ['none', 'Plain']],
   size: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['huge', 'Extra Large']],
   align: [['left', 'Left'], ['center', 'Centre']],
   offset: [[1000, '1 s earlier'], [500, '0.5 s earlier'], [250, '0.25 s earlier'], [0, 'As timed'], [-250, '0.25 s later'], [-500, '0.5 s later'], [-1000, '1 s later']],
@@ -46,6 +48,11 @@ function loadSettings() {
   try {
     if (fs.existsSync(settingsPath())) {
       const saved = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
+      // Blur and glow used to be part of the 'fancy' effect; keep the look people had
+      if (saved.effect && saved.blur === undefined) {
+        saved.blur = saved.glow = saved.effect === 'fancy';
+        if (saved.effect === 'fancy') saved.effect = 'soft';
+      }
       for (const [name, fallback] of Object.entries(DEFAULTS)) {
         const valid = name === 'color' ? isColor(saved[name])
           : name === 'font' ? isFontSetting(saved[name], FONTS.map(([value]) => value))
@@ -246,6 +253,8 @@ function createLyrics({ isAllowed, onChange, onPickColor, onPickFont }) {
       checkbox('enabled', 'Synced Lyrics'),
       { type: 'separator' },
       choice('effect', 'Line Effect'),
+      checkbox('blur', 'Blur Other Lines'),
+      checkbox('glow', 'Glow on Current Line'),
       {
         label: 'Font',
         enabled: settings.enabled,
